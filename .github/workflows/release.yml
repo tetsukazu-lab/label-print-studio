@@ -1,0 +1,79 @@
+name: Release
+# 初回配布の承認が済むまで動かない。承認後に Repository Variable の PAGES_DEPLOY_ENABLED を true にする（docs/release.md）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          package-manager-cache: false
+      # 版が変わっていない変更（文書だけなど）は配布しない。ノートが空なら、配布する前にここで失敗する
+      - id: plan
+        run: node scripts/plan-release.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.plan.outputs.release == 'true'
+        run: |
+          bash scripts/timed.sh 依存の取得 npm ci --no-audit --no-fund
+          bash scripts/timed.sh lint npm run lint
+          bash scripts/timed.sh 型検査 npm run typecheck
+          bash scripts/timed.sh 単体テスト npm test
+          bash scripts/timed.sh ビルド npm run build
+          bash scripts/timed.sh ブラウザの準備 npx playwright install chromium
+          bash scripts/timed.sh ブラウザテスト npm run test:e2e
+      # Artifact禁止の例外：GitHub Pages への配布はこのArtifactを経由する方法しかないため。保持は1日
+      - if: steps.plan.outputs.release == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+          retention-days: 1
+  deploy:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
+      # 配布に成功してからリリースを作る。失敗したジョブだけを再実行すれば、同じ成果物で続きから進む
+      - name: GitHub Release を作成
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+          NOTES: ${{ needs.build.outputs.notes }}
+        run: |
+          printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          rm -f "$RUNNER_TEMP/notes.md"

@@ -1,0 +1,35 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    # 外部フォークのPRを自前のRunnerで実行しない
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # GitHub-hosted へは自動で切り替えない。実環境のラベルは Repository Variable で指定する
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          package-manager-cache: false
+      # 各工程の時間は Job Summary に記録する。成果物はアップロードしない
+      - run: bash scripts/timed.sh 依存の取得 npm ci --no-audit --no-fund
+      - run: bash scripts/timed.sh lint npm run lint
+      - run: bash scripts/timed.sh 型検査 npm run typecheck
+      - run: bash scripts/timed.sh 単体テスト npm test
+      - run: bash scripts/timed.sh ビルド npm run build
+      - run: bash scripts/timed.sh ブラウザの準備 npx playwright install chromium
+      - run: bash scripts/timed.sh ブラウザテスト npm run test:e2e
+      - name: 後片付け
+        if: always()
+        run: rm -rf dist test-results playwright-report
