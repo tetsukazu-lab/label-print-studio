@@ -6,8 +6,8 @@
 
 1. [環境設定の記録](environment-setup.md) の承認事項を決める。
 2. [受入試験](acceptance-test.md) を終え、結果を記録する。
-3. Settings > Pages の Source を「GitHub Actions」にする。
-4. 環境 `github-pages` の配布元を main だけに制限する。
+3. Settings > Pages の Source を「GitHub Actions」にする（設定済み）。
+4. 環境 `github-pages` の配布元を main だけに制限する（設定済み）。
 5. Repository Variable `PAGES_DEPLOY_ENABLED` を `true` にする。
 6. Actions の Release を main で手動実行する（または次のPRをマージする）。
 
@@ -16,6 +16,8 @@
 1. PRで `package.json` と `package-lock.json` の版を上げ、CHANGELOG.md に追記する。
 2. PR本文に「## リリースノート」を書く。
 3. main にマージすると、試験、ビルド、Pagesへの配布、`pr-<PR番号>` のリリース作成が順に動く。
+
+初回の配布を手動で実行すると、main の最新のPRのノートが使われる。初回までにマージするPRには、0.1.0 のノートも載せる。
 
 版が変わっていないマージでは配布しない。ノートが空なら、配布前に失敗する。
 

@@ -9,8 +9,11 @@
 | リポジトリ | 設定済み | tetsukazu-lab/label-print-studio（公開。2026-12-27 に所有者が非公開から変更）、既定ブランチ main |
 | 共通ルール | 設定済み | revision 2026-12-13.1 を AGENTS.md に複製。共通部分は正本と完全一致 |
 | 共通ルールの自動同期 | 計画 | development-rules の `repositories.json` に未登録。先に同期用PATの対象へ追加する必要がある（所有者の操作） |
-| GitHub Pages | 未設定 | API の `has_pages` は false |
-| Self-hosted Runner | 未確認 | 組織のWindows Runner（ラベル `self-hosted, Windows, X64, kagikura`）は稼働中。ただしグループが公開リポジトリを許可していないため、このリポジトリのCIは受け取れない |
+| GitHub Pages | 設定済み | 配布方法は GitHub Actions、HTTPS強制。URLは https://tetsukazu-lab.github.io/label-print-studio/ 。まだ何も配布していない |
+| 環境 `github-pages` | 設定済み | 配布元を main だけに制限 |
+| Repository Variables | 設定済み | 0件。`PAGES_DEPLOY_ENABLED` がないため配布は動かない |
+| CI | 非配布検証済み | [run 52115561112](https://github.com/tetsukazu-lab/label-print-studio/actions/runs/52115561112) が一時的なWindows Runnerで全工程成功。依存の取得55秒、lint 7秒、型検査5秒、単体テスト5秒、ビルド6秒、ブラウザの準備2秒、ブラウザテスト18秒 |
+| Self-hosted Runner | 計画 | このリポジトリ専用のWindows Runnerを常駐させる。PCに `C:\actions-runner-label-print-studio` を用意済みで、登録には所有者の管理者操作が必要。組織のRunnerは公開リポジトリを許可していないため使わない |
 | 外部PRの実行 | 設定済み | `all_external_contributors`（外部の人のPRはすべて承認制） |
 | ブランチ保護 | 未確認 | 同上 |
 | Android・Firebase・GCP・DB・認証・課金 | 対象外 | 使用しない |
