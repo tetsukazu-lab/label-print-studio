@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function start(page: Page): Promise<void> {
-  await page.goto('./');
+export async function start(page: Page, url = './'): Promise<void> {
+  await page.goto(url);
   await page.getByRole('button', { name: '新しく作る' }).click();
   await expect(page.getByRole('tab', { name: 'デザイン' })).toBeVisible();
 }

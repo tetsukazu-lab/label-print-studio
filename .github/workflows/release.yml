@@ -9,14 +9,14 @@ permissions:
 concurrency:
   group: release
   cancel-in-progress: false
-# 自前のWindows Runnerで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
+# Windowsで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
 defaults:
   run:
     shell: cmd
 jobs:
   build:
     if: vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["windows-latest"]') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -57,7 +57,7 @@ jobs:
   deploy:
     needs: build
     if: needs.build.outputs.release == 'true'
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["windows-latest"]') }}
     timeout-minutes: 15
     permissions:
       contents: write
