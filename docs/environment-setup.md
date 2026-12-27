@@ -37,6 +37,6 @@
 1. Runner の用意と `RUNNER_LABELS` の設定。
 2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、公開リポジトリなら無料プランで使える。非公開に戻す場合は GitHub Pro・Team・Enterprise が必要。
 3. 公開範囲。**Pagesのサイトはインターネットに公開される**。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
-4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。使う場合は、外部PRの実行をすべて承認制にする。
+4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。2026-12-27 に所有者が Self-hosted Runner の継続を選択した。Runnerを登録する前に、Settings > Actions > General の「Approval for running fork pull request workflows from contributors」を「Require approval for all external contributors」にする（状態：未確認）。承認の前に、PRがワークフローやスクリプトを変えていないか確かめる。Organization のRunnerグループを使う場合、既定では公開リポジトリから使えないため、グループ側で許可が必要。
 
 このPRでは、公開・課金・権限の変更を行っていない。
