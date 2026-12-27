@@ -6,7 +6,7 @@
 
 | 項目 | 状態 | 内容 |
 |---|---|---|
-| リポジトリ | 設定済み | tetsukazu-lab/label-print-studio（非公開）、既定ブランチ main |
+| リポジトリ | 設定済み | tetsukazu-lab/label-print-studio（公開。2026-12-27 に所有者が非公開から変更）、既定ブランチ main |
 | 共通ルール | 設定済み | revision 2026-12-13.1 を AGENTS.md に複製。共通部分は正本と完全一致 |
 | 共通ルールの自動同期 | 計画 | development-rules の `repositories.json` に未登録。先に同期用PATの対象へ追加する必要がある（所有者の操作） |
 | GitHub Pages | 未設定 | API の `has_pages` は false |
@@ -35,8 +35,8 @@
 ## 承認が必要な事項
 
 1. Runner の用意と `RUNNER_LABELS` の設定。
-2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、非公開リポジトリで使うには GitHub Pro・Team・Enterprise が必要。
-3. 公開範囲。リポジトリが非公開でも、**Pagesのサイトは既定でインターネットに公開される**。閲覧者を限定できるのは Enterprise Cloud だけ。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
-4. 有料プランが必要な場合の費用。
+2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、公開リポジトリなら無料プランで使える。非公開に戻す場合は GitHub Pro・Team・Enterprise が必要。
+3. 公開範囲。**Pagesのサイトはインターネットに公開される**。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
+4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。使う場合は、外部PRの実行をすべて承認制にする。
 
 このPRでは、公開・課金・権限の変更を行っていない。
