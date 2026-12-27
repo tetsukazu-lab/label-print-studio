@@ -1,0 +1,42 @@
+# 環境設定の記録
+
+2026-12-27 時点。状態は「計画」「設定済み」「非配布検証済み」「本番配布済み」「受入済み」「対象外」「未確認」で示す。
+
+## 確認できたこと
+
+| 項目 | 状態 | 内容 |
+|---|---|---|
+| リポジトリ | 設定済み | tetsukazu-lab/label-print-studio（非公開）、既定ブランチ main |
+| 共通ルール | 設定済み | revision 2026-12-13.1 を AGENTS.md に複製。共通部分は正本と完全一致 |
+| 共通ルールの自動同期 | 計画 | development-rules の `repositories.json` に未登録。先に同期用PATの対象へ追加する必要がある（所有者の操作） |
+| GitHub Pages | 未設定 | API の `has_pages` は false |
+| Self-hosted Runner | 未確認 | 作業環境から Actions の設定を参照する権限がなく、登録の有無とラベルを確かめていない |
+| ブランチ保護 | 未確認 | 同上 |
+| Android・Firebase・GCP・DB・認証・課金 | 対象外 | 使用しない |
+
+## Repository Variables
+
+秘密値（Secrets）は使わない。
+
+| 名前 | 必須 | 用途 | 既定値 |
+|---|---|---|---|
+| `RUNNER_LABELS` | 任意 | 実行するRunnerのラベル（JSON配列） | `["self-hosted","linux","x64"]` |
+| `NODE_VERSION` | 任意 | Node.js の版 | `22` |
+| `PAGES_DEPLOY_ENABLED` | 配布時のみ | `true` のときだけ配布する。**承認前は設定しない** | なし（配布しない） |
+
+`BASE_PATH` は、別の場所へ配布するときだけビルド時に渡す環境変数。既定は `/label-print-studio/`。
+
+## Runner に必要なもの
+
+- Linux x64。bash、git、GitHub CLI（gh）、Chromium の実行に必要な共有ライブラリ。
+- npm と Playwright の配布元への通信。
+- 初回だけ `npx playwright install-deps chromium` を管理者が実行する（CIからは実行しない）。
+
+## 承認が必要な事項
+
+1. Runner の用意と `RUNNER_LABELS` の設定。
+2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、非公開リポジトリで使うには GitHub Pro・Team・Enterprise が必要。
+3. 公開範囲。リポジトリが非公開でも、**Pagesのサイトは既定でインターネットに公開される**。閲覧者を限定できるのは Enterprise Cloud だけ。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
+4. 有料プランが必要な場合の費用。
+
+このPRでは、公開・課金・権限の変更を行っていない。
