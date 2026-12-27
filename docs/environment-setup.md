@@ -15,7 +15,7 @@
 | CI | 非配布検証済み | [run 52115561112](https://github.com/tetsukazu-lab/label-print-studio/actions/runs/52115561112) が一時的なWindows Runnerで全工程成功。依存の取得55秒、lint 7秒、型検査5秒、単体テスト5秒、ビルド6秒、ブラウザの準備2秒、ブラウザテスト18秒 |
 | Self-hosted Runner | 計画 | このリポジトリ専用のWindows Runnerを常駐させる。PCに `C:\actions-runner-label-print-studio` を用意済みで、登録には所有者の管理者操作が必要。組織のRunnerは公開リポジトリを許可していないため使わない |
 | 外部PRの実行 | 設定済み | `all_external_contributors`（外部の人のPRはすべて承認制） |
-| ブランチ保護 | 未確認 | 同上 |
+| ブランチ保護 | 未確認 | 設定の有無を確かめていない |
 | Android・Firebase・GCP・DB・認証・課金 | 対象外 | 使用しない |
 
 ## Repository Variables
