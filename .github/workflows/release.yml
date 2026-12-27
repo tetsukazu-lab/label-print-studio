@@ -1,0 +1,86 @@
+name: Release
+# 初回配布の承認が済むまで動かない。承認後に Repository Variable の PAGES_DEPLOY_ENABLED を true にする（docs/release.md）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+# 自前のWindows Runnerで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
+defaults:
+  run:
+    shell: cmd
+jobs:
+  build:
+    if: vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          package-manager-cache: false
+      # 版が変わっていない変更（文書だけなど）は配布しない。ノートが空なら、配布する前にここで失敗する
+      - id: plan
+        run: node scripts/plan-release.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.plan.outputs.release == 'true'
+        run: node scripts/ci.mjs install lint typecheck test build browser e2e
+      # 公式の upload-pages-artifact は bash を使い、WindowsではWSLのbashが選ばれることがあるため、同じ形のtarを自分で作る
+      - if: steps.plan.outputs.release == 'true'
+        run: tar -cf artifact.tar -C dist .
+      # Artifact禁止の例外：GitHub Pages への配布はこのArtifactを経由する方法しかないため。保持は1日
+      - if: steps.plan.outputs.release == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: github-pages
+          path: artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+      - if: always()
+        run: node scripts/ci.mjs clean
+  deploy:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
+      # 配布に成功してからリリースを作る。失敗したジョブだけを再実行すれば、同じ成果物で続きから進む
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          package-manager-cache: false
+      - name: GitHub Release を作成
+        run: node scripts/publish-release.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+          NOTES: ${{ needs.build.outputs.notes }}

@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+# 自前のWindows Runnerで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
+defaults:
+  run:
+    shell: cmd
+jobs:
+  verify:
+    # 外部フォークのPRを自前のRunnerで実行しない
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # GitHub-hosted へは自動で切り替えない。実環境のラベルは Repository Variable で指定する
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          package-manager-cache: false
+      # 各工程の時間は Job Summary に記録する。成果物はアップロードしない
+      - run: node scripts/ci.mjs install
+      - run: node scripts/ci.mjs lint
+      - run: node scripts/ci.mjs typecheck
+      - run: node scripts/ci.mjs test
+      - run: node scripts/ci.mjs build
+      - run: node scripts/ci.mjs browser
+      - run: node scripts/ci.mjs e2e
+      - name: 後片付け
+        if: always()
+        run: node scripts/ci.mjs clean
