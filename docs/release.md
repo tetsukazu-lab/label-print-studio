@@ -1,27 +1,31 @@
 # 配布の手順
 
-配布はまだ有効にしていない。`release.yml` は `PAGES_DEPLOY_ENABLED` が `true` のときだけ動く。
+2027-01-04 までは、PCでビルドして `gh-pages` ブランチへアップロードする。その後、Actions での自動配布に切り替える。
 
-## 初回
+## PCからアップロードする（2027-01-04 まで）
 
-1. [環境設定の記録](environment-setup.md) の承認事項を決める。
-2. [受入試験](acceptance-test.md) を終え、結果を記録する。
-3. Settings > Pages の Source を「GitHub Actions」にする（設定済み）。
-4. 環境 `github-pages` の配布元を main だけに制限する（設定済み）。
-5. Repository Variable `PAGES_DEPLOY_ENABLED` を `true` にする。
-6. Actions の Release を main で手動実行する（または次のPRをマージする）。
+main へのマージだけではサイトは変わらない。
 
-## 毎回の流れ
+1. PRで `package.json` と `package-lock.json` の版を上げ、CHANGELOG.md に追記する。PR本文に「## リリースノート」を書き、main にマージする。
+2. 新しいフォルダに main を取得し、全工程を通す。1つでも失敗したら公開しない。
 
-1. PRで `package.json` と `package-lock.json` の版を上げ、CHANGELOG.md に追記する。
-2. PR本文に「## リリースノート」を書く。
-3. main にマージすると、試験、ビルド、Pagesへの配布、`pr-<PR番号>` のリリース作成が順に動く。
+   ```
+   node scripts/ci.mjs install lint typecheck test build browser e2e
+   ```
 
-初回の配布を手動で実行すると、main の最新のPRのノートが使われる。初回までにマージするPRには、0.1.0 のノートも載せる。
+3. `gh-pages` の中身を `dist` の中身と空の `.nojekyll` に置き換え、「deploy: v<版> (<mainのコミット>)」でコミットして push する。force push はしない。
+4. 反映されたら公開URLを開き、版の表示、編集画面、通信を切った状態での再読み込みを確かめる。
+5. GitHub Release を作る。タグは `pr-<PR番号>`、名前は `v<版>`、本文はPRのリリースノート。
 
-版が変わっていないマージでは配布しない。ノートが空なら、配布前に失敗する。
+## Actions での配布へ切り替える
 
-## 失敗したとき
+1. Settings > Pages の Source を「GitHub Actions」に戻す。
+2. Repository Variable `PAGES_DEPLOY_ENABLED` を `true` にする。以後は、版を上げたPRを main にマージするたびに自動で公開される。
+3. 版を上げたPRをマージする。同じ版のリリースがあると配布しないため、0.1.0 のままでは動かない。
+
+切り替えたあとは、main へのマージで、試験、ビルド、Pagesへの配布、`pr-<PR番号>` のリリース作成が順に動く。ノートが空なら、配布前に失敗する。
+
+## Actions での配布に失敗したとき
 
 - 配布の途中で失敗したら、失敗したジョブだけを再実行する。1日以内なら同じ成果物を使う。
 - 配布は成功しリリース作成だけ失敗した場合も、同じ再実行で続きから進む。作成済みのリリースは重複しない。
