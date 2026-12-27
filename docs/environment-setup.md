@@ -10,7 +10,8 @@
 | 共通ルール | 設定済み | revision 2026-12-13.1 を AGENTS.md に複製。共通部分は正本と完全一致 |
 | 共通ルールの自動同期 | 計画 | development-rules の `repositories.json` に未登録。先に同期用PATの対象へ追加する必要がある（所有者の操作） |
 | GitHub Pages | 未設定 | API の `has_pages` は false |
-| Self-hosted Runner | 未確認 | 作業環境から Actions の設定を参照する権限がなく、登録の有無とラベルを確かめていない |
+| Self-hosted Runner | 未確認 | 組織のWindows Runner（ラベル `self-hosted, Windows, X64, kagikura`）は稼働中。ただしグループが公開リポジトリを許可していないため、このリポジトリのCIは受け取れない |
+| 外部PRの実行 | 設定済み | `all_external_contributors`（外部の人のPRはすべて承認制） |
 | ブランチ保護 | 未確認 | 同上 |
 | Android・Firebase・GCP・DB・認証・課金 | 対象外 | 使用しない |
 
@@ -20,7 +21,7 @@
 
 | 名前 | 必須 | 用途 | 既定値 |
 |---|---|---|---|
-| `RUNNER_LABELS` | 任意 | 実行するRunnerのラベル（JSON配列） | `["self-hosted","linux","x64"]` |
+| `RUNNER_LABELS` | 任意 | 実行するRunnerのラベル（JSON配列） | `["self-hosted","windows","x64"]` |
 | `NODE_VERSION` | 任意 | Node.js の版 | `22` |
 | `PAGES_DEPLOY_ENABLED` | 配布時のみ | `true` のときだけ配布する。**承認前は設定しない** | なし（配布しない） |
 
@@ -28,15 +29,14 @@
 
 ## Runner に必要なもの
 
-- Linux x64。bash、git、GitHub CLI（gh）、Chromium の実行に必要な共有ライブラリ。
+- Windows x64 と git。bash と GitHub CLI は使わない。Node.js はワークフローが用意する。
 - npm と Playwright の配布元への通信。
-- 初回だけ `npx playwright install-deps chromium` を管理者が実行する（CIからは実行しない）。
 
 ## 承認が必要な事項
 
 1. Runner の用意と `RUNNER_LABELS` の設定。
 2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、公開リポジトリなら無料プランで使える。非公開に戻す場合は GitHub Pro・Team・Enterprise が必要。
 3. 公開範囲。**Pagesのサイトはインターネットに公開される**。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
-4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。2026-12-27 に所有者が Self-hosted Runner の継続を選択した。Runnerを登録する前に、Settings > Actions > General の「Approval for running fork pull request workflows from contributors」を「Require approval for all external contributors」にする（状態：未確認）。承認の前に、PRがワークフローやスクリプトを変えていないか確かめる。Organization のRunnerグループを使う場合、既定では公開リポジトリから使えないため、グループ側で許可が必要。
+4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。2026-12-27 に所有者が Self-hosted Runner の継続を選択した。Runnerを登録する前に、Settings > Actions > General の「Approval for running fork pull request workflows from contributors」を「Require approval for all external contributors」にする（設定済み）。承認の前に、PRがワークフローやスクリプトを変えていないか確かめる。Organization のRunnerグループを使う場合、既定では公開リポジトリから使えないため、グループ側で許可が必要。
 
 このPRでは、公開・課金・権限の変更を行っていない。

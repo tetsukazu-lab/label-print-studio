@@ -44,7 +44,7 @@ IndexedDBにプロジェクトと資産をトランザクション保存、失�
 
 ## 6. PWA・運用・セキュリティ
 初回オンライン取得後はインストール、再起動、編集、ファイル読み込み、PDF・印刷をオフラインで実施。アプリ資産・フォントを事前キャッシュ。更新は保存後に適用し、旧版キャッシュとデータ移行を管理。GitHub Pagesのリポジトリ配下base/scopeを設定。同一originの他アプリとIndexedDB名・キャッシュを分離。CSP等の適用可能範囲、入力サニタイズ、依存監査、巨大入力制限を確認。利用者データを外部送信しない。保存データは暗号化を保証しない。
-GitHub Actions Self-hosted Linux、RUNNER_LABELSで実環境指定、GitHub-hostedへの自動切替なし。PRでlint/typecheck/Vitest/Playwright/build、正式配布は承認後の信頼済みmain。外部PR隔離、AI開発ユーザーとRunner認証分離、時間計測。通常Artifactなし。Pages配布に必要な一時Artifactは共通ルールの例外として理由と1日保持を検証。Pagesの利用条件と公開範囲は [環境設定の記録](environment-setup.md) を参照。承認前の変更・課金・公開は禁止。SemVer、版表示、CHANGELOG、PRリリースノート、GitHub Releasesは共通ルール準拠。
+GitHub Actions Self-hosted Windows、RUNNER_LABELSで実環境指定、GitHub-hostedへの自動切替なし。PRでlint/typecheck/Vitest/Playwright/build、正式配布は承認後の信頼済みmain。外部PR隔離、AI開発ユーザーとRunner認証分離、時間計測。通常Artifactなし。Pages配布に必要な一時Artifactは共通ルールの例外として理由と1日保持を検証。Pagesの利用条件と公開範囲は [環境設定の記録](environment-setup.md) を参照。承認前の変更・課金・公開は禁止。SemVer、版表示、CHANGELOG、PRリリースノート、GitHub Releasesは共通ルール準拠。
 
 ## 7. テスト・受入・ロードマップ
 先行技術検証→基盤→ドメイン/面付け→編集・表→紐付け→資産/コード→保存→PDF→PWA→統合受入→承認後配布。正常・境界・異常、入力破損、容量不足、差し替え、オフライン更新、復元、印刷件数・寸法・日本語・コード読取を試験。実プリンターで定規測定、裁断、コードスキャン、PCブラウザで操作確認。許容寸法誤差・最大行数/資産量・応答時間の暫定値はADR 0001、利用者の確認項目は [受入試験](acceptance-test.md)。CI成功と実機受入を区別。
