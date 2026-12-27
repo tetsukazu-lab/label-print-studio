@@ -13,7 +13,7 @@
 | 環境 `github-pages` | 設定済み | 配布元を main だけに制限 |
 | Repository Variables | 設定済み | 0件。`PAGES_DEPLOY_ENABLED` がないため配布は動かない |
 | CI | 非配布検証済み | [run 52115561112](https://github.com/tetsukazu-lab/label-print-studio/actions/runs/52115561112) が一時的なWindows Runnerで全工程成功。依存の取得55秒、lint 7秒、型検査5秒、単体テスト5秒、ビルド6秒、ブラウザの準備2秒、ブラウザテスト18秒 |
-| Self-hosted Runner | 計画 | このリポジトリ専用のWindows Runnerを常駐させる。PCに `C:\actions-runner-label-print-studio` を用意済みで、登録には所有者の管理者操作が必要。組織のRunnerは公開リポジトリを許可していないため使わない |
+| CI・配布の実行場所 | 計画 | GitHub-hosted の `windows-latest`。2026-12-27 に所有者が指定（公開リポジトリは無料）。自前のRunnerは使わない |
 | 外部PRの実行 | 設定済み | `all_external_contributors`（外部の人のPRはすべて承認制） |
 | ブランチ保護 | 未確認 | 設定の有無を確かめていない |
 | Android・Firebase・GCP・DB・認証・課金 | 対象外 | 使用しない |
@@ -24,7 +24,7 @@
 
 | 名前 | 必須 | 用途 | 既定値 |
 |---|---|---|---|
-| `RUNNER_LABELS` | 任意 | 実行するRunnerのラベル（JSON配列） | `["self-hosted","windows","x64"]` |
+| `RUNNER_LABELS` | 任意 | 実行するRunnerのラベル（JSON配列） | `["windows-latest"]` |
 | `NODE_VERSION` | 任意 | Node.js の版 | `22` |
 | `PAGES_DEPLOY_ENABLED` | 配布時のみ | `true` のときだけ配布する。**承認前は設定しない** | なし（配布しない） |
 
@@ -37,9 +37,9 @@
 
 ## 承認が必要な事項
 
-1. Runner の用意と `RUNNER_LABELS` の設定。
+1. 正式配布の開始（`PAGES_DEPLOY_ENABLED` の設定）。
 2. GitHub Pages の利用。[公式資料](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/creating-a-github-pages-site)によると、公開リポジトリなら無料プランで使える。非公開に戻す場合は GitHub Pro・Team・Enterprise が必要。
 3. 公開範囲。**Pagesのサイトはインターネットに公開される**。アプリの中に利用者のデータは含まれないが、アプリ自体は誰でも開ける。
-4. CIの実行場所。公開リポジトリでは、外部の人が出すPRがワークフロー自体を書き換えられるため、`ci.yml` のフォーク判定だけでは自前のRunnerを守れない。[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)も公開リポジトリでの Self-hosted Runner を勧めていない。2026-12-27 に所有者が Self-hosted Runner の継続を選択した。Runnerを登録する前に、Settings > Actions > General の「Approval for running fork pull request workflows from contributors」を「Require approval for all external contributors」にする（設定済み）。承認の前に、PRがワークフローやスクリプトを変えていないか確かめる。Organization のRunnerグループを使う場合、既定では公開リポジトリから使えないため、グループ側で許可が必要。
+4. CIの実行場所を変えるとき。公開リポジトリでは、外部の人のPRがワークフローを書き換えて自前のRunnerを悪用できるため、[GitHubの公式資料](https://docs.github.com/en/actions/reference/security/secure-use)は Self-hosted Runner を勧めていない。
 
 このPRでは、公開・課金・権限の変更を行っていない。

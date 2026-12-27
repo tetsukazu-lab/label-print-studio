@@ -7,7 +7,7 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-# 自前のWindows Runnerで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
+# Windowsで動かす。cmdはPowerShellの実行ポリシーや版に左右されない
 defaults:
   run:
     shell: cmd
@@ -15,8 +15,8 @@ jobs:
   verify:
     # 外部フォークのPRを自前のRunnerで実行しない
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # GitHub-hosted へは自動で切り替えない。実環境のラベルは Repository Variable で指定する
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","windows","x64"]') }}
+    # 所有者の指定により GitHub-hosted を使う。変えるときは Repository Variable で指定する
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["windows-latest"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
