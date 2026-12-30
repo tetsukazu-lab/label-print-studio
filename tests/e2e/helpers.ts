@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 export async function start(page: Page, url = './'): Promise<void> {
   await page.goto(url);
   await page.getByRole('button', { name: '新しく作る' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'このサイズで作る' }).click();
   await expect(page.getByRole('tab', { name: 'デザイン' })).toBeVisible();
 }
 export const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();

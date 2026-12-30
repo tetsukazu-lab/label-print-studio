@@ -22,6 +22,12 @@ export function defaultPaper(): Paper {
   };
 }
 
+/** 用紙の種類と向きから寸法を決める。自由なサイズでは今の寸法を引き継ぐ。 */
+export function paperSize(paper: Paper, sizeName: PaperSizeName, landscape: boolean): Pick<Paper, 'sizeName' | 'widthMm' | 'heightMm'> {
+  const [short, long] = sizeName === 'custom' ? [Math.min(paper.widthMm, paper.heightMm), Math.max(paper.widthMm, paper.heightMm)] : PAPER_SIZES[sizeName];
+  return { sizeName, widthMm: landscape ? long : short, heightMm: landscape ? short : long };
+}
+
 export function createProject(name: string, now = new Date()): Project {
   return {
     id: newId(), name, schemaVersion: SCHEMA_VERSION,

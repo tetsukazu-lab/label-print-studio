@@ -193,11 +193,10 @@ test('自動保存され、開き直しても残る。別のタブの変更は�
 
 test('用紙の設定で枚数が変わり、無理な値は理由を示して止める', async ({ page }) => {
   await tab(page, '用紙');
-  await expect(page.locator('.page-area [role=status]')).toContainText('3列×7行＝21枚');
-  await page.getByLabel('決め方').selectOption('grid');
+  await expect(page.locator('.page-area [role=status]')).toContainText('3列×8行＝24枚');
   await page.getByLabel('列数').fill('4');
   await page.getByLabel('列数').press('Enter');
-  await expect(page.locator('.page-area [role=status]')).toContainText('4列×7行＝28枚');
+  await expect(page.locator('.page-area [role=status]')).toContainText('4列×8行＝32枚');
   await expect(page.locator('.page-area [role=status]')).toContainText('47.5');
   await page.getByLabel('横の間隔（mm）').fill('100');
   await page.getByLabel('横の間隔（mm）').press('Enter');
@@ -206,4 +205,37 @@ test('用紙の設定で枚数が変わり、無理な値は理由を示して�
   await page.getByLabel('横の間隔（mm）').fill('-1');
   await page.getByLabel('横の間隔（mm）').press('Enter');
   await expect(page.getByText('0以上500以下の数値を入力してください')).toBeVisible();
+});
+
+test('最初に用紙を選ぶとラベルのサイズが決まり、無理なサイズでは作れない', async ({ page }) => {
+  await page.getByRole('button', { name: '← 一覧' }).click();
+  await expect(page.locator('.projects li')).toHaveCount(1);
+  const dialog = page.getByRole('dialog'), status = dialog.getByRole('status'), create = dialog.getByRole('button', { name: 'このサイズで作る' });
+  await page.getByRole('button', { name: '新しく作る' }).click();
+  await expect(dialog.getByRole('radio', { name: 'A4' })).toBeChecked();
+  await expect(status).toContainText('63.33×34.63mm');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.projects li')).toHaveCount(1); // やめたときは何も残らない
+
+  await page.getByRole('button', { name: '新しく作る' }).click();
+  await dialog.getByText('A5', { exact: false }).click();
+  await dialog.getByLabel('向き').selectOption('l');
+  await dialog.getByLabel('列数').fill('2');
+  await dialog.getByLabel('行数').fill('4');
+  await dialog.getByLabel('行数').press('Enter');
+  await expect(status).toContainText('95×32mm'); // (210-20)/2, (148-20)/4
+  await dialog.getByLabel('決め方').selectOption('size');
+  await dialog.getByLabel('ラベルの幅（mm）').fill('191');
+  await dialog.getByLabel('ラベルの幅（mm）').press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('収まりません');
+  await expect(create).toBeDisabled();
+  await dialog.getByLabel('ラベルの幅（mm）').fill('50');
+  await dialog.getByLabel('ラベルの幅（mm）').press('Enter');
+  await create.click();
+  await expect(page.locator('.zoom')).toContainText('50 × 32 mm');
+  await tab(page, '用紙');
+  await expect(page.getByLabel('サイズ', { exact: true })).toHaveValue('A5');
+  await expect(page.getByLabel('向き')).toHaveValue('l');
+  await expect(page.locator('.page-area [role=status]')).toContainText('3列×4行＝12枚');
 });

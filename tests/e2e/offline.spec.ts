@@ -16,7 +16,7 @@ test('一度開けば、通信なしで起動・読み込み・編集・PDF保�
   await page.getByLabel('つなぐ列').selectOption({ label: '名前' });
   await page.getByLabel('フォント').selectOption({ label: 'Noto Serif JP 太字' });
   await tab(page, 'プレビュー・印刷');
-  await expect(page.locator('.page text')).toHaveCount(21);
+  await expect(page.locator('.page text')).toHaveCount(24);
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDFを保存' }).click()]);
   expect((await PDFDocument.load(readFileSync(await pdf.path()))).getPageCount()).toBe(2);
   // このアプリのキャッシュだけを使う

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { applyPaper, cellsForPage, computeLayout, pageCount, resizeLabel, type ResizeMode } from '../domain/imposition';
 import { cropSegments, cutSegments } from '../domain/marks';
-import { PAPER_SIZES } from '../domain/project';
+import { paperSize } from '../domain/project';
 import type { LineMark, Marks, Paper, PaperSizeName, Project } from '../domain/types';
 import { roundMm } from '../domain/units';
 import { buildPageScene } from '../render/pageScene';
@@ -9,6 +9,7 @@ import { SceneSvg } from '../render/SceneSvg';
 import { useRenderContext } from '../state/resources';
 import { useStore } from '../state/store';
 import { Check, ColorField, NumberField, SelectField } from './fields';
+import { LabelSizeFields, LayoutModeField } from './LabelSizeFields';
 
 export function PaperView({ project }: { project: Project }) {
   const { paper, label } = project;
@@ -21,10 +22,7 @@ export function PaperView({ project }: { project: Project }) {
     mutate((p) => ({ ...p, paper: { ...p.paper, marks: { ...p.paper.marks, [k]: { ...p.paper.marks[k], ...patch } } } }), `marks.${k}.${Object.keys(patch).join()}`);
   const setLabel = (w: number, h: number): void => mutate((p) => ({ ...p, label: resizeLabel(p.label, w, h, mode) }), 'label.size');
   const landscape = paper.widthMm > paper.heightMm;
-  const setSize = (sizeName: PaperSizeName, wide: boolean): void => {
-    const [a, b] = sizeName === 'custom' ? [Math.min(paper.widthMm, paper.heightMm), Math.max(paper.widthMm, paper.heightMm)] : PAPER_SIZES[sizeName];
-    set({ sizeName, widthMm: wide ? b : a, heightMm: wide ? a : b }, 'size');
-  };
+  const setSize = (sizeName: PaperSizeName, wide: boolean): void => set(paperSize(paper, sizeName, wide), 'size');
   const { cut, frame, crop } = paper.marks;
   const cells = cellsForPage(layout, paper, Math.max(project.rows.length, 0), 0);
   const all = cellsForPage(layout, paper, layout.perPage, 0);
@@ -44,16 +42,9 @@ export function PaperView({ project }: { project: Project }) {
           </div>
         </fieldset>
         <fieldset><legend>ラベルの並べ方</legend>
-          <SelectField label="決め方" value={paper.layoutMode} options={[['size', 'ラベルの寸法を決める'], ['grid', '列数と行数を決める']] as const}
-            onChange={(layoutMode) => set(layoutMode === 'grid' ? { layoutMode, columns: layout.columns || paper.columns, rows: layout.rows || paper.rows } : { layoutMode }, 'mode')} />
+          <LayoutModeField paper={paper} label={label} onPaper={set} />
           <div className="grid2">
-            {paper.layoutMode === 'size' ? <>
-              <NumberField label="ラベルの幅" value={label.widthMm} min={1} max={2000} onChange={(w) => setLabel(w, label.heightMm)} />
-              <NumberField label="ラベルの高さ" value={label.heightMm} min={1} max={2000} onChange={(h) => setLabel(label.widthMm, h)} />
-            </> : <>
-              <NumberField label="列数" unit="" integer value={paper.columns} min={1} max={200} onChange={(columns) => set({ columns })} />
-              <NumberField label="行数" unit="" integer value={paper.rows} min={1} max={200} onChange={(rows) => set({ rows })} />
-            </>}
+            <LabelSizeFields paper={paper} label={label} onPaper={set} onLabel={setLabel} />
             <NumberField label="横の間隔" value={paper.gapXMm} min={0} max={500} onChange={(gapXMm) => set({ gapXMm })} />
             <NumberField label="縦の間隔" value={paper.gapYMm} min={0} max={500} onChange={(gapYMm) => set({ gapYMm })} />
             <SelectField label="余りの扱い" value={paper.align} options={[['top-left', '左上に寄せる'], ['center', '中央に置く']] as const} onChange={(align) => set({ align })} />
