@@ -4,13 +4,14 @@ import { buildLabelScene, isBindable } from '../render/labelScene';
 import { alignObjects, boundsOf, distributeObjects, freeSpot, type AlignKind } from '../domain/geometry';
 import { createObject, duplicateObjects, removeObjects } from '../domain/project';
 import { bindObject, unbindObject } from '../domain/table';
-import type { LabelObject, Project } from '../domain/types';
+import type { Asset, LabelObject, Project } from '../domain/types';
 import { newId } from '../domain/units';
 import { useRenderContext } from '../state/resources';
 import { useStore } from '../state/store';
 import { Canvas } from './Canvas';
 import { Check } from './fields';
 import { Properties } from './Properties';
+import { useAssetImport } from './useAssetImport';
 import type { TabId } from './Workspace';
 
 const ADD: [LabelObject['type'], string][] = [['text', 'テキスト'], ['rect', '四角形'], ['ellipse', '楕円'], ['line', '線'], ['image', '画像']];
@@ -21,6 +22,7 @@ export function DesignView({ project, goTo }: { project: Project; goTo(t: TabId)
   const { selection, activeRow } = useStore();
   const { mutate, select, setActiveRow, notify } = useStore.getState();
   const { ctx, ready, urls } = useRenderContext(project);
+  const assetImport = useAssetImport();
   const [showLinks, setShowLinks] = useState(true);
   const [grid, setGrid] = useState(false);
   const [guides, setGuides] = useState(true);
@@ -38,6 +40,11 @@ export function DesignView({ project, goTo }: { project: Project; goTo(t: TabId)
     const placed = { ...o, widthMm, heightMm, ...freeSpot(project.label.objects.map(boundsOf), widthMm, heightMm, W, H) };
     mutate((p) => ({ ...p, label: { ...p.label, objects: [...p.label.objects, placed] } }));
     select([o.id]);
+  };
+  /** 登録済みの画像を、縦横比を保った枠で置く */
+  const placeImage = (a: Asset): void => {
+    const s = 20 / Math.max(a.widthPx!, a.heightPx!);
+    add('image', { name: a.name.slice(0, 100), assetId: a.id, widthMm: Math.max(0.5, a.widthPx! * s), heightMm: Math.max(0.5, a.heightPx! * s) } as Partial<LabelObject>);
   };
   const setObjects = useCallback((fn: (list: LabelObject[]) => LabelObject[], key?: string) =>
     mutate((p) => ({ ...p, label: { ...p.label, objects: fn(p.label.objects) } }), key), [mutate]);
@@ -149,7 +156,8 @@ export function DesignView({ project, goTo }: { project: Project; goTo(t: TabId)
           )}
         </div>
       </section>
-      <Properties project={project} selected={selected} setObjects={setObjects} goTo={goTo} />
+      <Properties project={project} selected={selected} setObjects={setObjects} goTo={goTo} urls={urls} assetImport={assetImport} placeImage={placeImage} />
+      {assetImport.dialog}
       {showLinks && <Links project={project} root={root} selection={ids} />}
     </div>
   );

@@ -239,3 +239,52 @@ test('最初に用紙を選ぶとラベルのサイズが決まり、無理な�
   await expect(page.getByLabel('向き')).toHaveValue('l');
   await expect(page.locator('.page-area [role=status]')).toContainText('3列×4行＝12枚');
 });
+
+test('デザイン画面で画像とフォントを登録し、そのまま使える', async ({ page }) => {
+  await loadCsv(page, CSV);
+  await tab(page, 'デザイン');
+  const props = page.getByLabel('設定', { exact: true });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2" fill="red"/></svg>';
+  // 何も選んでいないとき：登録してから、押して置く
+  await props.locator('input[accept*=".png"]').setInputFiles([{ name: '横長.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) }]);
+  await props.getByRole('button', { name: '横長.svgをラベルに置く' }).click();
+  await expect(page.getByLabel('幅（mm）', { exact: true })).toHaveValue('20');
+  await expect(page.getByLabel('高さ（mm）', { exact: true })).toHaveValue('10');
+  await expect(page.locator('.canvas image')).toHaveCount(1);
+
+  // 画像の枠を選んでいるとき：登録と割り当てが一度に済み、1回で戻る
+  await page.getByRole('button', { name: '＋画像' }).click();
+  await props.locator('input[accept*=".png"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('.canvas image')).toHaveCount(2);
+  await expect(page.getByLabel('画像', { exact: true }).locator('option:checked')).toHaveText('a.png');
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(page.locator('.canvas image')).toHaveCount(1);
+  await expect(page.getByLabel('画像', { exact: true }).locator('option')).toHaveCount(2);
+  // 登録済みと同じファイルを選んでも、二重にならずに使える
+  await props.locator('input[accept*=".png"]').setInputFiles({ name: '横長.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  await expect(page.locator('.canvas image')).toHaveCount(2);
+  await expect(page.getByLabel('画像', { exact: true }).locator('option')).toHaveCount(2);
+
+  // フォント：確認するまで登録できず、登録するとそのテキストに使われる
+  await page.getByRole('button', { name: '＋テキスト' }).click();
+  const font = props.locator('input[accept*=".ttf"]');
+  await font.setInputFiles({ name: '壊れた.ttf', mimeType: 'font/ttf', buffer: Buffer.from('x') });
+  await page.getByLabel('PDFへの埋め込みと印刷が許可されている').check();
+  await page.getByRole('button', { name: '登録する', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('壊れた.ttf');
+  await font.setInputFiles({ name: '見出し.ttf', mimeType: 'font/ttf', buffer: readFileSync('node_modules/@expo-google-fonts/noto-sans-jp/900Black/NotoSansJP_900Black.ttf') });
+  await expect(page.getByRole('button', { name: '登録する', exact: true })).toBeDisabled();
+  await page.getByLabel('PDFへの埋め込みと印刷が許可されている').check();
+  await page.getByRole('button', { name: '登録する', exact: true }).click();
+  await expect(page.getByLabel('フォント', { exact: true }).locator('option:checked')).toHaveText('見出し.ttf');
+  await expect(page.locator('.canvas text')).toHaveCSS('font-family', /user-/);
+
+  await saved(page);
+  await page.reload();
+  await page.locator('.project-open').click();
+  await expect(page.locator('.canvas image')).toHaveCount(2);
+  await tab(page, 'プレビュー・印刷');
+  await expect(page.locator('.issues.error')).toHaveCount(0);
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDFを保存' }).click()]);
+  expect((await PDFDocument.load(readFileSync(await pdf.path()))).getPageCount()).toBe(1);
+});
