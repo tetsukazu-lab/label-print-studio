@@ -1,18 +1,21 @@
 import { normalizeAngle } from '../domain/geometry';
 import { bindObject, unbindObject } from '../domain/table';
-import type { CodeFormat, LabelObject, Project, ShapeStyle } from '../domain/types';
+import type { Asset, CodeFormat, LabelObject, Project, ShapeStyle } from '../domain/types';
 import { CODE_FORMATS } from '../render/codes';
 import { isBindable } from '../render/labelScene';
+import { userFontId } from '../render/fonts';
+import type { AssetUrls } from '../render/SceneSvg';
 import { fontChoices } from '../state/resources';
 import { useStore } from '../state/store';
-import { Check, ColorField, Field, NumberField, SelectField } from './fields';
+import { Check, ColorField, Field, FileButton, NumberField, SelectField } from './fields';
+import { FONT_ACCEPT, IMAGE_ACCEPT, type AssetImport } from './useAssetImport';
 import type { TabId } from './Workspace';
 
 const DASH = [['solid', '実線'], ['dashed', '破線'], ['dotted', '点線']] as const;
 
-interface Props { project: Project; selected: LabelObject[]; setObjects(fn: (l: LabelObject[]) => LabelObject[], key?: string): void; goTo(t: TabId): void }
+interface Props { project: Project; selected: LabelObject[]; setObjects(fn: (l: LabelObject[]) => LabelObject[], key?: string): void; goTo(t: TabId): void; urls: AssetUrls; assetImport: AssetImport; placeImage(a: Asset): void }
 
-export function Properties({ project, selected, setObjects, goTo }: Props) {
+export function Properties({ project, selected, setObjects, goTo, urls, assetImport, placeImage }: Props) {
   const mutate = useStore((s) => s.mutate);
   if (selected.length !== 1) {
     return (
@@ -20,6 +23,7 @@ export function Properties({ project, selected, setObjects, goTo }: Props) {
         <h2>設定</h2>
         <p className="note">{selected.length ? `${selected.length}個を選択中です。上のボタンで整列やグループ化ができます。` : 'ラベル上の物を選ぶと、ここで位置や見た目を変えられます。'}</p>
         {!selected.length && <p className="note">ラベルの大きさは「用紙」で変えられます。</p>}
+        {!selected.length && <AssetPanel project={project} urls={urls} assetImport={assetImport} placeImage={placeImage} goTo={goTo} />}
       </aside>
     );
   }
@@ -43,7 +47,7 @@ export function Properties({ project, selected, setObjects, goTo }: Props) {
           )}
         </Field>
       )}
-      {o.type === 'text' && <TextProps o={o} project={project} set={set} bound={Boolean(binding)} />}
+      {o.type === 'text' && <TextProps o={o} project={project} set={set} bound={Boolean(binding)} assetImport={assetImport} />}
       {o.type === 'code' && (
         <>
           <SelectField label="種類" value={o.format} options={Object.entries(CODE_FORMATS).map(([k, v]) => [k as CodeFormat, v.label] as const)} onChange={(format) => set({ format })} />
@@ -66,7 +70,10 @@ export function Properties({ project, selected, setObjects, goTo }: Props) {
             )}</Field>
           )}
           {binding && <p className="note">列の値と同じファイル名の画像を入れます。</p>}
-          <button onClick={() => goTo('assets')}>画像を取り込む</button>
+          {binding
+            ? <FileButton label="画像を登録（複数可）" accept={IMAGE_ACCEPT} multiple onFiles={(f) => assetImport.addImages(f)} />
+            : <FileButton label="画像を登録して使う" accept={IMAGE_ACCEPT} onFiles={(f) => assetImport.addImages(f, (p, [a]) => patchObject(p, o.id, (x) => (x.type === 'image' && a ? { ...x, assetId: a.id } : x)))} />}
+          {assetImport.busy && <span role="status">{assetImport.busy}</span>}
           <SelectField label="枠への合わせ方" value={o.fit} options={[['contain', '全体を収める'], ['cover', '枠を埋める（はみ出しを切る）'], ['stretch', '枠に合わせて伸ばす']] as const} onChange={(fit) => set({ fit })} />
           <NumberField label="不透明度" unit="%" value={o.opacity * 100} min={0} max={100} onChange={(v) => set({ opacity: v / 100 })} />
           <fieldset><legend>切抜き（元画像に対する割合）</legend>
@@ -99,7 +106,37 @@ export function Properties({ project, selected, setObjects, goTo }: Props) {
   );
 }
 
-function TextProps({ o, project, set, bound }: { o: Extract<LabelObject, { type: 'text' }>; project: Project; set(p: Partial<LabelObject>, key?: string): void; bound: boolean }) {
+const patchObject = (p: Project, id: string, fn: (o: LabelObject) => LabelObject): Project =>
+  ({ ...p, label: { ...p.label, objects: p.label.objects.map((o) => (o.id === id ? fn(o) : o)) } });
+
+/** 何も選んでいないときに出す、画像とフォントの登録。 */
+function AssetPanel({ project, urls, assetImport, placeImage, goTo }: Pick<Props, 'project' | 'urls' | 'assetImport' | 'placeImage' | 'goTo'>) {
+  const images = project.assets.filter((a) => a.kind === 'image');
+  const fonts = project.assets.filter((a) => a.kind === 'font');
+  return (
+    <>
+      <fieldset><legend>画像</legend>
+        <FileButton label="画像を登録（複数可）" accept={IMAGE_ACCEPT} multiple onFiles={(f) => assetImport.addImages(f)} />
+        {images.length > 0 && <p className="note">押すとラベルに置きます。</p>}
+        <ul className="thumbs">
+          {images.map((a) => (
+            <li key={a.id}><button aria-label={`${a.name}をラベルに置く`} title={a.name} disabled={!urls.has(a.id)} onClick={() => placeImage(a)}>
+              {urls.has(a.id) ? <img src={urls.get(a.id)} alt="" /> : <span>本体なし</span>}<small>{a.name}</small>
+            </button></li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset><legend>フォント</legend>
+        <FileButton label="フォントを登録（TTF・OTF）" accept={FONT_ACCEPT} multiple onFiles={(f) => assetImport.addFonts(f)} />
+        <p className="note">{fonts.length ? `登録済み：${fonts.map((a) => a.name).join('、')}。` : ''}登録したフォントは、テキストの「フォント」で選べます。</p>
+      </fieldset>
+      {assetImport.busy && <span role="status">{assetImport.busy}</span>}
+      {project.assets.length > 0 && <button className="link" onClick={() => goTo('assets')}>登録した画像とフォントを整理する</button>}
+    </>
+  );
+}
+
+function TextProps({ o, project, set, bound, assetImport }: { o: Extract<LabelObject, { type: 'text' }>; project: Project; set(p: Partial<LabelObject>, key?: string): void; bound: boolean; assetImport: AssetImport }) {
   const s = o.style;
   const style = (patch: Partial<typeof s>): void => set({ style: { ...s, ...patch } }, `style.${Object.keys(patch).join()}`);
   const fonts = fontChoices(project);
@@ -112,6 +149,8 @@ function TextProps({ o, project, set, bound }: { o: Extract<LabelObject, { type:
           {fonts.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
         </select>
       )}</Field>
+      <FileButton label="フォントを登録して使う" accept={FONT_ACCEPT} onFiles={(f) => assetImport.addFonts(f, (p, [a]) => patchObject(p, o.id, (x) => (x.type === 'text' && a ? { ...x, style: { ...x.style, fontId: userFontId(a.hash) } } : x)))} />
+      {assetImport.busy && <span role="status">{assetImport.busy}</span>}
       <div className="grid2">
         <NumberField label="文字サイズ" unit="pt" value={s.sizePt} min={1} max={1000} onChange={(sizePt) => style({ sizePt })} />
         <ColorField label="色" value={s.color} onChange={(color) => style({ color })} />

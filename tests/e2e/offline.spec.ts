@@ -14,7 +14,7 @@ test('一度開けば、通信なしで起動・読み込み・編集・PDF保�
   await tab(page, 'デザイン');
   await page.getByRole('button', { name: '＋テキスト' }).click();
   await page.getByLabel('つなぐ列').selectOption({ label: '名前' });
-  await page.getByLabel('フォント').selectOption({ label: 'Noto Serif JP 太字' });
+  await page.getByLabel('フォント', { exact: true }).selectOption({ label: 'Noto Serif JP 太字' });
   await tab(page, 'プレビュー・印刷');
   await expect(page.locator('.page text')).toHaveCount(21);
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDFを保存' }).click()]);

@@ -31,7 +31,8 @@ interface State {
   redo(): void;
   select(ids: string[]): void;
   setActiveRow(i: number): void;
-  addAssets(items: { asset: Asset; bytes: Uint8Array }[]): { added: number; skipped: number };
+  /** use には登録した資産（登録済みならその資産）を items の順に渡す。登録と1つの履歴になる。 */
+  addAssets(items: { asset: Asset; bytes: Uint8Array }[], use?: (p: Project, assets: Asset[]) => Project): { added: number; skipped: number };
   removeAsset(id: string): void;
   flush(): Promise<boolean>;
   saveAsCopy(): Promise<void>;
@@ -137,7 +138,7 @@ export const useStore = create<State>()((set, get) => {
     },
     select: (selection) => set({ selection }),
     setActiveRow: (activeRow) => set({ activeRow }),
-    addAssets(items) {
+    addAssets(items, use) {
       const { project, blobs } = get();
       if (!project) return { added: 0, skipped: 0 };
       const known = new Set(project.assets.map((a) => `${a.hash}|${a.name}`));
@@ -149,8 +150,10 @@ export const useStore = create<State>()((set, get) => {
       });
       // 本体だけが欠けている資産（同梱されなかったフォントなど）も、ここで補う
       set({ blobs: new Map([...blobs, ...items.map(({ asset, bytes }) => [asset.hash, bytes] as const)]) });
-      if (fresh.length) get().mutate((p) => ({ ...p, assets: [...p.assets, ...fresh.map((x) => x.asset)] }));
-      else if (items.length) get().mutate((p) => ({ ...p }));
+      if (items.length) get().mutate((p) => {
+        const next = { ...p, assets: [...p.assets, ...fresh.map((x) => x.asset)] };
+        return use ? use(next, items.map(({ asset }) => next.assets.find((a) => a.hash === asset.hash && a.name === asset.name)!)) : next;
+      });
       return { added: fresh.length, skipped: items.length - fresh.length };
     },
     removeAsset(id) {
