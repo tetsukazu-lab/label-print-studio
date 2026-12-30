@@ -76,4 +76,4 @@
 - 保存形式（`schemaVersion`、`formatVersion`）を変えるときは、旧版からの移行処理とそのテストを同じPRに入れる。
 - フォントのPDF埋め込みは `subsetTtf` を使う。pdf-lib の `subset: true` は日本語の字形が欠ける（ADR 0001）。
 - CIと配布は GitHub-hosted の `windows-latest` で動かす（2026-12-27 に所有者が明示的に指定した例外）。
-- 公開範囲の承認が済むまで `PAGES_DEPLOY_ENABLED` を設定しない。
+- 2027-01-04 の切り替えまで `PAGES_DEPLOY_ENABLED` を設定しない。公開の手順は docs/release.md。
