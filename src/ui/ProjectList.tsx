@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deleteProject, describeSaveError, duplicateProject, listProjects, openProject, type ProjectSummary } from '../io/db';
 import { exportProject, importProject } from '../io/projectFile';
-import { newProject, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { Dialog, download, FileButton, safeFileName } from './fields';
+import { NewLabelDialog } from './NewLabelDialog';
 
 export function ProjectList() {
   const [items, setItems] = useState<ProjectSummary[] | null>(null);
   const [deleting, setDeleting] = useState<ProjectSummary | null>(null);
+  const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const { open, openNew, notify } = useStore.getState();
   const refresh = useCallback(() => listProjects().then(setItems, (e: unknown) => { setItems([]); notify(describeSaveError(e), 'error'); }), [notify]);
@@ -28,7 +30,7 @@ export function ProjectList() {
         <h1>ラベル印刷スタジオ</h1>
         <div className="row">
           <FileButton label="プロジェクトファイルを読み込む" accept=".labelproj,.zip" onFiles={([f]) => void importFile(f!)} />
-          <button className="primary" disabled={busy} onClick={() => void run(() => openNew(newProject()))}>新しく作る</button>
+          <button className="primary" disabled={busy} onClick={() => setCreating(true)}>新しく作る</button>
         </div>
       </div>
       {items === null ? <p>読み込んでいます…</p> : items.length === 0 ? (
@@ -57,6 +59,7 @@ export function ProjectList() {
         </ul>
       )}
       <p className="note">ブラウザのデータを消すとプロジェクトも消えます。大切なものは「書き出す」でファイルに残してください。</p>
+      {creating && <NewLabelDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); void run(() => openNew(p)); }} />}
       {deleting && (
         <Dialog title="プロジェクトを削除しますか？" onClose={() => setDeleting(null)} actions={<>
           <button onClick={() => setDeleting(null)}>キャンセル</button>

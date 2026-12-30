@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyPaper, cellsForPage, computeLayout, pageCount, resizeLabel } from '../../src/domain/imposition';
 import { cropSegments, cutSegments } from '../../src/domain/marks';
-import { createObject, createProject, defaultPaper } from '../../src/domain/project';
+import { createObject, createProject, defaultPaper, paperSize } from '../../src/domain/project';
 
 const paper = (patch = {}) => ({ ...defaultPaper(), ...patch });
 
@@ -56,6 +56,14 @@ describe('面付け', () => {
   it('中央配置は左右の余りを等しくする', () => {
     const l = computeLayout(paper({ align: 'center' }), { widthMm: 60, heightMm: 35 });
     expect(l.originXMm).toBeCloseTo(15);
+  });
+});
+
+describe('用紙の種類と向き', () => {
+  it('定形は向きに合わせた寸法、自由なサイズは今の寸法を引き継ぐ', () => {
+    expect(paperSize(paper(), 'B5', false)).toEqual({ sizeName: 'B5', widthMm: 182, heightMm: 257 });
+    expect(paperSize(paper(), 'A3', true)).toEqual({ sizeName: 'A3', widthMm: 420, heightMm: 297 });
+    expect(paperSize(paper({ widthMm: 300, heightMm: 100 }), 'custom', true)).toEqual({ sizeName: 'custom', widthMm: 300, heightMm: 100 });
   });
 });
 
